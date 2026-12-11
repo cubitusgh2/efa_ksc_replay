@@ -875,7 +875,7 @@ public class EfaBaseFrame extends BaseDialog implements IItemListener {
                 }
             });
         }
-        EfaUtil.handleTabbedPaneBackgroundColorForLookAndFeels();
+        EfaGuiUtils.handleTabbedPaneBackgroundColorForLookAndFeels();
     }
 
     void iniApplication() {

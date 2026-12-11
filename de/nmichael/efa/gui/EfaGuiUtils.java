@@ -30,10 +30,12 @@ import java.awt.event.FocusEvent;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
 import javax.swing.BorderFactory;
+import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JEditorPane;
@@ -534,5 +536,89 @@ public class EfaGuiUtils {
 		}
 	}
 	
+
+    /**
+     * Efa uses buttons which are filled with a color. 
+     * Not all LookAndFeels support this natively. This method ensures that color-filled buttons 
+     * are shown correctly in each standard LookAndFeel.
+     * @param button
+     */
+    public static void handleButtonOpaqueForLookAndFeels(JButton button) {
+        if (!Daten.lookAndFeel.endsWith(Daten.LAF_METAL) &&
+        		!Daten.lookAndFeel.endsWith(Daten.LAF_WINDOWS_CLASSIC) && 
+        		!Daten.isEfaFlatLafActive()) {
+        	button.setContentAreaFilled(true);       
+        }
+    	
+    	if (Daten.lookAndFeel.endsWith(Daten.LAF_WINDOWS)||Daten.lookAndFeel.endsWith(Daten.LAF_LINUX_GTK)) {
+        	button.setBorderPainted(true);// leads to full display of the color on the button canvas
+        	button.setBorder(BorderFactory.createLineBorder(Color.LIGHT_GRAY));
+        	button.setContentAreaFilled(false);   
+        	button.setOpaque(true);
+        }                	
+    }    
+    
+    public static void handleTabbedPaneBackgroundColorForLookAndFeels() {
+	    if ( Daten.efaConfig.getHeaderUseForTabbedPanes()==true &&		    
+	    		(Daten.lookAndFeel.endsWith(Daten.LAF_METAL)||
+	    		 Daten.lookAndFeel.endsWith(Daten.LAF_WINDOWS_CLASSIC))){
+			UIManager.put("TabbedPane.selectedForeground", Daten.efaConfig.getHeaderForegroundColor());
+		    UIManager.put("TabbedPane.selectedBackground", Daten.efaConfig.getHeaderBackgroundColor());
+		    UIManager.put("TabbedPane.selected", Daten.efaConfig.getHeaderBackgroundColor());
+	    }
+	    if (Daten.lookAndFeel.endsWith(Daten.LAF_NIMBUS)) {
+	    	//use orange focus color for Nimbus LAF
+	    	UIManager.put("nimbusFocus", new Color(0xFF9900)); // orange
+	    }
+    }
+	
+    /**
+     * Forces the given window to receive native keyboard focus from the window manager.
+     *
+     * Background: Swing's own focus bookkeeping (KeyboardFocusManager) can mark a component as
+     * "focused" internally even though the underlying window never actually received keyboard
+     * focus from the window manager / compositor. This has been observed on current Raspberry Pi OS
+     * (Debian Trixie) using the Wayland compositor labwc via XWayland: after an automatic efa
+     * restart, the new window is mapped and clickable, but never receives keyboard input, which
+     * instead leaks to whatever window was focused before (e.g. a terminal running runefa.sh).
+     *
+     * The problem is most pronounced for undecorated and/or always-on-top windows (the "kiosk mode"
+     * settings efaDirekt_fensterNichtVerschiebbar / efaDirekt_immerImVordergrund), since several
+     * window managers apply different focus rules to such windows than to regular, decorated ones.
+     *
+     * @param window the window (e.g. the main efaBoathouse frame) that should receive focus
+     */
+    public static void forceNativeFocus(Window window) {
+        if (window == null) {
+            return;
+        }
+        // Standard ICCCM/EWMH way of asking the window manager to raise and focus a window.
+        // Sufficient on most desktops (Windows, macOS, most X11 window managers).
+        window.toFront();
+        window.requestFocus();
+
+        boolean isForceFocusEnabled = Daten.efaConfig != null 
+        		&& Daten.efaConfig.getValueEfaDirekt_FokusInHauptfensterForcieren();
+
+        if (isForceFocusEnabled) {
+            // Some wlroots-based Wayland compositors (e.g. labwc) only hand over keyboard focus
+            // to a window once the pointer actually interacts with it, especially for freshly
+            // mapped, undecorated/always-on-top windows. A synthetic click looks like genuine
+            // user interaction to the compositor and reliably triggers the focus transfer.
+            try {
+                java.awt.Point location = window.getLocationOnScreen();
+                Dimension size = window.getSize();
+                java.awt.Robot robot = new java.awt.Robot();
+                robot.mouseMove(location.x + size.width / 2, location.y + size.height / 2);
+                robot.mousePress(java.awt.event.InputEvent.BUTTON1_DOWN_MASK);
+                robot.mouseRelease(java.awt.event.InputEvent.BUTTON1_DOWN_MASK);
+            } catch (Exception e) {
+                // Robot may be unavailable in headless environments or denied by the OS;
+                // in that case we simply fall back to the plain toFront()/requestFocus() above.
+                Logger.logdebug(e);
+            }
+        }
+    }
+
 	
 }

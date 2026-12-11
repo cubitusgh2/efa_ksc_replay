@@ -1904,4 +1904,29 @@ public class Daten {
 		}
 		return values;
 	}
+	
+	/**
+	 * Checks whether the current efaLive version is active. This is true if the
+	 * EFALIVE_VERSION string is not null and not empty.
+	 * 
+	 * @return true if the current efaLive version is active, false otherwise
+	 */
+	public static boolean isEfaLiveActive() {
+		return (Daten.EFALIVE_VERSION != null && Daten.EFALIVE_VERSION.length() > 0);
+	}
+	
+	/**
+	 * Checks whether the current session is a Wayland session. This is true if the
+	 * operating system is Linux and the XDG_SESSION_TYPE environment variable is
+	 * set to "wayland".
+	 * 
+	 * @return true if the current session is a Wayland session, false otherwise
+	 */
+	public static boolean isWaylandSession() {
+		if (!isOsLinux()) {
+			return false;
+		}
+		String xdgSessionType = System.getenv("XDG_SESSION_TYPE");
+		return (xdgSessionType != null && xdgSessionType.equalsIgnoreCase("wayland"));
+	}
 }

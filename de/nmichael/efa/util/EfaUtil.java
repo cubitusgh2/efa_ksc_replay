@@ -2674,40 +2674,6 @@ public class EfaUtil {
     	
     }    
 
-    /**
-     * Efa uses buttons which are filled with a color. 
-     * Not all LookAndFeels support this natively. This method ensures that color-filled buttons 
-     * are shown correctly in each standard LookAndFeel.
-     * @param button
-     */
-    public static void handleButtonOpaqueForLookAndFeels(JButton button) {
-        if (!Daten.lookAndFeel.endsWith(Daten.LAF_METAL) &&
-        		!Daten.lookAndFeel.endsWith(Daten.LAF_WINDOWS_CLASSIC) && 
-        		!Daten.isEfaFlatLafActive()) {
-        	button.setContentAreaFilled(true);       
-        }
-    	
-    	if (Daten.lookAndFeel.endsWith(Daten.LAF_WINDOWS)||Daten.lookAndFeel.endsWith(Daten.LAF_LINUX_GTK)) {
-        	button.setBorderPainted(true);// leads to full display of the color on the button canvas
-        	button.setBorder(BorderFactory.createLineBorder(Color.LIGHT_GRAY));
-        	button.setContentAreaFilled(false);   
-        	button.setOpaque(true);
-        }                	
-    }    
-    
-    public static void handleTabbedPaneBackgroundColorForLookAndFeels() {
-	    if ( Daten.efaConfig.getHeaderUseForTabbedPanes()==true &&		    
-	    		(Daten.lookAndFeel.endsWith(Daten.LAF_METAL)||
-	    		 Daten.lookAndFeel.endsWith(Daten.LAF_WINDOWS_CLASSIC))){
-			UIManager.put("TabbedPane.selectedForeground", Daten.efaConfig.getHeaderForegroundColor());
-		    UIManager.put("TabbedPane.selectedBackground", Daten.efaConfig.getHeaderBackgroundColor());
-		    UIManager.put("TabbedPane.selected", Daten.efaConfig.getHeaderBackgroundColor());
-	    }
-	    if (Daten.lookAndFeel.endsWith(Daten.LAF_NIMBUS)) {
-	    	//use orange focus color for Nimbus LAF
-	    	UIManager.put("nimbusFocus", new Color(0xFF9900)); // orange
-	    }
-    }
     
 
 

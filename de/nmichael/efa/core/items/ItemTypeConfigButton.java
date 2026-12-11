@@ -22,6 +22,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
+import de.nmichael.efa.gui.EfaGuiUtils;
 import de.nmichael.efa.gui.util.EfaColorChooser;
 import de.nmichael.efa.util.Dialog;
 import de.nmichael.efa.util.EfaUtil;
@@ -136,7 +137,7 @@ public class ItemTypeConfigButton extends ItemType {
             public void actionPerformed(ActionEvent e) { buttonHit(e); }
         });
         
-        EfaUtil.handleButtonOpaqueForLookAndFeels(button);        
+        EfaGuiUtils.handleButtonOpaqueForLookAndFeels(button);        
         
         if (isChangeableShow) {
             checkbox = new JCheckBox();

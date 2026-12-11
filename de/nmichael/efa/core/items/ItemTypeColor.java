@@ -21,6 +21,7 @@ import javax.swing.JComponent;
 import javax.swing.JPanel;
 
 import de.nmichael.efa.gui.BaseDialog;
+import de.nmichael.efa.gui.EfaGuiUtils;
 import de.nmichael.efa.gui.util.EfaColorChooser;
 import de.nmichael.efa.util.Dialog;
 import de.nmichael.efa.util.EfaUtil;
@@ -88,7 +89,7 @@ public class ItemTypeColor extends ItemTypeLabelValue {
     protected JComponent initializeField() {
         JButton f = new JButton();
 
-        EfaUtil.handleButtonOpaqueForLookAndFeels(f);
+        EfaGuiUtils.handleButtonOpaqueForLookAndFeels(f);
 
         return f;
     }

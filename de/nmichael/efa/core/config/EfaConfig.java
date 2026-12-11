@@ -386,6 +386,8 @@ public class EfaConfig extends StorageObject implements IItemFactory {
 	private ItemTypeBoolean efaDirekt_immerImVordergrund;
 	private ItemTypeBoolean efaDirekt_immerImVordergrundBringToFront;
 	private ItemTypeBoolean efaDirekt_immerImVordergrundNachFahrteingabe;
+	private ItemTypeBoolean efaDirekt_DialogFolgeForcieren;
+	private ItemTypeBoolean efaDirekt_FokusInHauptfensterForcieren;
 	private ItemTypeBoolean efaDirekt_tabelleShowTooltip;
 	private ItemTypeBoolean efaDirekt_tabelleAlternierendeZeilenfarben;
 	private ItemTypeColor efaGuiTableAlternatingRowColorValue;
@@ -1457,6 +1459,28 @@ public class EfaConfig extends StorageObject implements IItemFactory {
 					"EfaBoathouseWindowAlwaysOnTopAfterSessionDialog", false, IItemType.TYPE_EXPERT,
 					BaseTabbedDialog.makeCategory(CATEGORY_BOATHOUSE, CATEGORY_BOATHOUSE_GUI),
 					International.getString("efa immer im Vordergrund - nach Fahrteingabe efa-Fenster wieder in den Vordergrund bringen.")));			
+			
+			myitem = addHintWordWrap("EfaBoathouseDialogOrderHint", 
+					IItemType.TYPE_EXPERT, BaseTabbedDialog.makeCategory(CATEGORY_BOATHOUSE, CATEGORY_BOATHOUSE_GUI),
+					International.getString("Unter Linux können Fenstermanager im Hintergrund liegende Dialoge in den Vordergrund holen.\nDies ist z.B. bei efaLive 2.11 mit wayland der Fall.\n Um dies zu verhindern, können die nächsten Optionen aktiviert werden."),3, 30, 10,600);
+			myitem.setPadding(0, 0, 20, 10);
+			//option is disabled by default, excpt if efaLive is active and the session is wayland.
+			//because efalive with wayland needs this option to be enabled to work properly.
+			addParameter(efaDirekt_DialogFolgeForcieren = new ItemTypeBoolean("EfaBoathouseRespectDialogOrder", 
+					Daten.isEfaLiveActive() && Daten.isWaylandSession(),
+					IItemType.TYPE_EXPERT, BaseTabbedDialog.makeCategory(CATEGORY_BOATHOUSE, CATEGORY_BOATHOUSE_GUI),
+					International.getString("efa Dialoge-Reihenfolge erzwingen")));
+
+			myitem = addHintWordWrap("EfaBoathouseHauptfensterFocusHint", 
+					IItemType.TYPE_EXPERT, BaseTabbedDialog.makeCategory(CATEGORY_BOATHOUSE, CATEGORY_BOATHOUSE_GUI),
+					International.getString("Unter Linux kann die Option 'Hauptfenster nicht verschiebbar' Probleme mit dem Fokushandling verursachen.\nAktivieren Sie dann die folgende Option, um dieses Problem zu kompensieren."),3, 30, 10,600);
+			myitem.setPadding(0, 0, 20, 10);
+
+			addParameter(efaDirekt_FokusInHauptfensterForcieren = new ItemTypeBoolean("EfaBoathouseForceFocusInMainWindow", 
+					Daten.isEfaLiveActive() && Daten.isWaylandSession() && Daten.efaConfig.getValueEfaDirekt_fensterNichtVerschiebbar(),
+					IItemType.TYPE_EXPERT, BaseTabbedDialog.makeCategory(CATEGORY_BOATHOUSE, CATEGORY_BOATHOUSE_GUI),
+					International.getString("efa Hauptfenster-Fokus erzwingen")));
+			
 			
 			addHeader("efaGuiBoathouseFont", IItemType.TYPE_PUBLIC,
 					BaseTabbedDialog.makeCategory(CATEGORY_BOATHOUSE, CATEGORY_BOATHOUSE_GUI),
@@ -3020,6 +3044,14 @@ public class EfaConfig extends StorageObject implements IItemFactory {
 	
 	public boolean getValueEfaDirekt_immerImVordergrundNachFahrteingabe() {
 		return efaDirekt_immerImVordergrundNachFahrteingabe.getValue();
+	}
+	
+	public boolean getValueEfaDirekt_DialogFolgeForcieren(){
+		return efaDirekt_DialogFolgeForcieren.getValue();
+	}
+
+	public boolean getValueEfaDirekt_FokusInHauptfensterForcieren(){
+		return efaDirekt_FokusInHauptfensterForcieren.getValue();
 	}
 
 	public boolean getValueEfaDirekt_tabelleShowTooltip() {

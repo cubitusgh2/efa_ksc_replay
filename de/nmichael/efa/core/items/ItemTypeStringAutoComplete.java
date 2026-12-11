@@ -1023,7 +1023,7 @@ public class ItemTypeStringAutoComplete extends ItemTypeString {
         valueIsKnown = (color == Color.green || color == Color.yellow);
         if (button != null) {
             if (color != null) {
-                EfaUtil.handleButtonOpaqueForLookAndFeels(button);
+            	EfaGuiUtils.handleButtonOpaqueForLookAndFeels(button);
                 button.setBackground(color);
             } else {
                 button.setBackground(originalButtonColor);

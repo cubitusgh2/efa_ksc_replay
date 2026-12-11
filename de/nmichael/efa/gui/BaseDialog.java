@@ -14,10 +14,13 @@ import java.awt.AWTEvent;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.Frame;
+import java.awt.KeyboardFocusManager;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.awt.event.WindowFocusListener;
 
 import javax.swing.AbstractButton;
 import javax.swing.BorderFactory;
@@ -27,10 +30,10 @@ import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.SwingUtilities;
 
 import de.nmichael.efa.Daten;
 import de.nmichael.efa.core.items.IItemType;
-import de.nmichael.efa.core.items.ItemTypeStringAutoComplete;
 import de.nmichael.efa.util.ActionHandler;
 import de.nmichael.efa.util.Dialog;
 import de.nmichael.efa.util.EfaUtil;
@@ -122,6 +125,39 @@ public abstract class BaseDialog extends JDialog implements ActionListener {
     protected IItemType focusItem;
     protected boolean resultSuccess = false;
 
+    // Guards against a known window-manager issue on wlroots-based Wayland compositors (e.g. labwc on
+    // Raspberry Pi OS Trixie): some WMs allow raising/focusing a background window belonging to the same
+    // application (e.g. by clicking its title bar) even while a modal dialog above it should be blocking
+    // exactly this. Since AWT's modality is only enforced for input, not for window stacking/focus, the
+    // application then appears to hang because the raised window never actually processes any events.
+    // This listener reclaims front/focus for the current modal dialog whenever that happens, but only
+    // reacts if this dialog is still supposed to be on top (Dialog.frameCurrent()) and if the focus did
+    // not legitimately leave the application entirely (e.g. the user switching to another program),
+    // so that nested modal dialogs and deliberate Alt-Tab/task-switching keep working as expected.
+    // The whole mechanism is opt-in via the same config switch already used for forceNativeFocus(),
+    // since not every user/window manager combination is affected by this.
+    private final WindowFocusListener foregroundEnforcer = new WindowAdapter() {
+        @Override
+        public void windowLostFocus(WindowEvent e) {
+            SwingUtilities.invokeLater(() -> {
+                if (Daten.efaConfig == null
+                        || !Daten.efaConfig.getValueEfaDirekt_FokusInHauptfensterForcieren()) {
+                    return;
+                }
+
+                Window stillFocused = KeyboardFocusManager
+                        .getCurrentKeyboardFocusManager().getFocusedWindow();
+                boolean focusTakenWithinOwnApp = (stillFocused != null);
+                boolean thisShouldStillBeOnTop = (Dialog.frameCurrent() == BaseDialog.this);
+
+                if (doWindowStackChecks && isShowing() && !_inCancel
+                        && thisShouldStillBeOnTop && focusTakenWithinOwnApp) {
+                    EfaGuiUtils.forceNativeFocus(BaseDialog.this);
+                }
+            });
+        }
+    };
+
     public BaseDialog(Frame parent, String title, String closeButtonText) {
         super(parent);
         this._parent = parent;
@@ -165,6 +201,7 @@ public abstract class BaseDialog extends JDialog implements ActionListener {
             EfaUtil.pack(this);
             _prepared = true;
             EfaGuiUtils.enableAutoScrollOnFocus(this);
+            addWindowFocusListener(foregroundEnforcer); // activate the guard only once the dialog is actually usable
             return true;
         } catch (Exception e) {
             Logger.log(e);
@@ -362,6 +399,7 @@ public abstract class BaseDialog extends JDialog implements ActionListener {
     
     private boolean internalCancel() {
         _inCancel = true;
+        removeWindowFocusListener(foregroundEnforcer); // avoid a stray toFront() while/after disposing
         if (doWindowStackChecks) {
             Dialog.frameClosed(this);
         }

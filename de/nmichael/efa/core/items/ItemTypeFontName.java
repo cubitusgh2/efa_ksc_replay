@@ -20,6 +20,7 @@ import javax.swing.plaf.FontUIResource;
 import de.nmichael.efa.Daten;
 import de.nmichael.efa.core.config.EfaConfig;
 import de.nmichael.efa.gui.BaseDialog;
+import de.nmichael.efa.gui.EfaGuiUtils;
 import de.nmichael.efa.gui.SimpleInputDialog;
 import de.nmichael.efa.util.Dialog;
 import de.nmichael.efa.util.EfaUtil;
@@ -75,7 +76,7 @@ public class ItemTypeFontName extends ItemTypeLabelValue implements IItemListene
 	protected JComponent initializeField() {
 		JButton f = new JButton();
 
-		EfaUtil.handleButtonOpaqueForLookAndFeels(f);
+		EfaGuiUtils.handleButtonOpaqueForLookAndFeels(f);
 		f.setFont(new FontUIResource(fontName, f.getFont().getStyle(), f.getFont().getSize()));
 		f.addActionListener(new java.awt.event.ActionListener() {
 			public void actionPerformed(ActionEvent e) {

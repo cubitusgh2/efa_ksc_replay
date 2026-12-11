@@ -28,6 +28,7 @@ import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.SwingUtilities;
 
 import de.nmichael.efa.Daten;
 import de.nmichael.efa.core.items.IItemType;
@@ -94,10 +95,22 @@ public abstract class BaseFrame extends JFrame implements ActionListener {
         Daten.iniSplashScreen(false);
         Dialog.setDlgLocation(this);
         Dialog.frameOpened(this);
-        if (focusItem != null) {
-            focusItem.requestFocus();
-        }
-        this.setVisible(true); 
+        this.setVisible(true);
+
+        // Requesting focus on a component before the window is visible/mapped has no reliable
+        // effect on some window managers/compositors (e.g. labwc on current Raspberry Pi OS),
+        // which only grant keyboard focus to windows that are already mapped on screen.
+        // So the focus request is done only after setVisible(true), and deferred via
+        // invokeLater so it runs once the window manager has actually mapped and activated
+        // the window, not just once AWT considers it "visible".
+        SwingUtilities.invokeLater(new Runnable() {
+            public void run() {
+            	EfaGuiUtils.forceNativeFocus(BaseFrame.this);
+                if (focusItem != null) {
+                    focusItem.requestFocus();
+                }
+            }
+        });
     }
 
     public void setRequestFocus(IItemType item) {

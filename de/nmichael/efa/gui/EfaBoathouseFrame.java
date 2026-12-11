@@ -790,7 +790,7 @@ public class EfaBoathouseFrame extends BaseFrame implements IItemListener {
 	        boatsOnTheWaterList.setBackgroundColor(Daten.efaConfig.getHeaderBackgroundColor());
 	        boatsNotAvailableList.setBackgroundColor(Daten.efaConfig.getHeaderBackgroundColor());
 	        
-	        EfaUtil.handleTabbedPaneBackgroundColorForLookAndFeels();
+	        EfaGuiUtils.handleTabbedPaneBackgroundColorForLookAndFeels();
 		} else {
 			boatsAvailableList.setColor(null);
 	        personsAvailableList.setColor(null);
@@ -899,21 +899,21 @@ public class EfaBoathouseFrame extends BaseFrame implements IItemListener {
     	//add the buttonpanel, but do not let it grow with other elements in the center panel.
     	centerPanel.add(buttonPanel, new GridBagConstraints(1,centerPanelYPos++,1,1,0.0,0.0, GridBagConstraints.CENTER, GridBagConstraints.NONE,new Insets(0,0,0,0),0,0));
     	
-        EfaUtil.handleButtonOpaqueForLookAndFeels(startSessionButton);
-        EfaUtil.handleButtonOpaqueForLookAndFeels(startSessionButtonMultiple);
-        EfaUtil.handleButtonOpaqueForLookAndFeels(finishSessionButton);
-        EfaUtil.handleButtonOpaqueForLookAndFeels(abortSessionButton);
-        EfaUtil.handleButtonOpaqueForLookAndFeels(lateEntryButton);
-        EfaUtil.handleButtonOpaqueForLookAndFeels(lateEntryButtonMultiple);
-        EfaUtil.handleButtonOpaqueForLookAndFeels(clubworkButton);
-        EfaUtil.handleButtonOpaqueForLookAndFeels(boatReservationButton);
-        EfaUtil.handleButtonOpaqueForLookAndFeels(showLogbookButton);
-        EfaUtil.handleButtonOpaqueForLookAndFeels(statisticsButton);
-        EfaUtil.handleButtonOpaqueForLookAndFeels(messageToAdminButton);
-        EfaUtil.handleButtonOpaqueForLookAndFeels(adminButton);
-        EfaUtil.handleButtonOpaqueForLookAndFeels(specialButton);
-        EfaUtil.handleButtonOpaqueForLookAndFeels(helpButton);
-        EfaUtil.handleButtonOpaqueForLookAndFeels(efaButton);
+    	EfaGuiUtils.handleButtonOpaqueForLookAndFeels(startSessionButton);
+    	EfaGuiUtils.handleButtonOpaqueForLookAndFeels(startSessionButtonMultiple);
+    	EfaGuiUtils.handleButtonOpaqueForLookAndFeels(finishSessionButton);
+    	EfaGuiUtils.handleButtonOpaqueForLookAndFeels(abortSessionButton);
+    	EfaGuiUtils.handleButtonOpaqueForLookAndFeels(lateEntryButton);
+    	EfaGuiUtils.handleButtonOpaqueForLookAndFeels(lateEntryButtonMultiple);
+    	EfaGuiUtils.handleButtonOpaqueForLookAndFeels(clubworkButton);
+    	EfaGuiUtils.handleButtonOpaqueForLookAndFeels(boatReservationButton);
+    	EfaGuiUtils.handleButtonOpaqueForLookAndFeels(showLogbookButton);
+    	EfaGuiUtils.handleButtonOpaqueForLookAndFeels(statisticsButton);
+    	EfaGuiUtils.handleButtonOpaqueForLookAndFeels(messageToAdminButton);
+    	EfaGuiUtils.handleButtonOpaqueForLookAndFeels(adminButton);
+    	EfaGuiUtils.handleButtonOpaqueForLookAndFeels(specialButton);
+    	EfaGuiUtils.handleButtonOpaqueForLookAndFeels(helpButton);
+    	EfaGuiUtils.handleButtonOpaqueForLookAndFeels(efaButton);
     }
 
     private void updateGuiLogo() {
@@ -1297,7 +1297,11 @@ public class EfaBoathouseFrame extends BaseFrame implements IItemListener {
 
     public void bringFrameToFront(boolean byBackgroundTask) {
         if (byBackgroundTask || (Daten.efaConfig.getValueEfaDirekt_immerImVordergrundNachFahrteingabe())) {
-        	this.toFront();
+        	// Use the more robust focus logic instead of plain toFront(), since this method is also
+        	// invoked periodically by EfaBoathouseBackgroundTask and therefore acts as a repeated
+        	// safety net in case the one-time focus request right after startup was too early for
+        	// the window manager/compositor to honor (e.g. labwc under Wayland on Raspberry Pi OS).
+        	EfaGuiUtils.forceNativeFocus(this);
         }
     }
 
