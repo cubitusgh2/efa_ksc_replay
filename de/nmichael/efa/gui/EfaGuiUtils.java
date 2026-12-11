@@ -27,6 +27,7 @@ import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
+import java.awt.event.MouseAdapter;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,8 +42,10 @@ import javax.swing.JDialog;
 import javax.swing.JEditorPane;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JViewport;
+import javax.swing.RootPaneContainer;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
@@ -588,8 +591,16 @@ public class EfaGuiUtils {
      *
      * @param window the window (e.g. the main efaBoathouse frame) that should receive focus
      */
+    // Guards against re-entrant/overlapping invocations: the synthetic click fired below can itself
+    // cause a windowLostFocus event on some other efa window (e.g. a second open dialog), which in
+    // turn could call this method again and fire another click while the first one is still being
+    // processed. Without this guard, two (or more) efa windows could end up "fighting" over focus in
+    // a rapid back-and-forth. Since forceNativeFocus() is only ever expected to run on the EDT, a
+    // plain (non-atomic) boolean is sufficient here - no concurrent EDT invocations can occur.
+    private static boolean focusForcingInProgress = false;
+
     public static void forceNativeFocus(Window window) {
-        if (window == null) {
+        if (window == null || focusForcingInProgress) {
             return;
         }
         // Standard ICCCM/EWMH way of asking the window manager to raise and focus a window.
@@ -601,21 +612,80 @@ public class EfaGuiUtils {
         		&& Daten.efaConfig.getValueEfaDirekt_FokusInHauptfensterForcieren();
 
         if (isForceFocusEnabled) {
-            // Some wlroots-based Wayland compositors (e.g. labwc) only hand over keyboard focus
-            // to a window once the pointer actually interacts with it, especially for freshly
-            // mapped, undecorated/always-on-top windows. A synthetic click looks like genuine
-            // user interaction to the compositor and reliably triggers the focus transfer.
+            focusForcingInProgress = true;
             try {
-                java.awt.Point location = window.getLocationOnScreen();
-                Dimension size = window.getSize();
-                java.awt.Robot robot = new java.awt.Robot();
-                robot.mouseMove(location.x + size.width / 2, location.y + size.height / 2);
-                robot.mousePress(java.awt.event.InputEvent.BUTTON1_DOWN_MASK);
-                robot.mouseRelease(java.awt.event.InputEvent.BUTTON1_DOWN_MASK);
-            } catch (Exception e) {
-                // Robot may be unavailable in headless environments or denied by the OS;
-                // in that case we simply fall back to the plain toFront()/requestFocus() above.
-                Logger.logdebug(e);
+                forceFocusWithSyntheticClick(window);
+            } finally {
+                focusForcingInProgress = false;
+            }
+        }
+
+    }
+
+    /**
+     * Performs the actual synthetic-click workaround used by {@link #forceNativeFocus(Window)}.
+     * Extracted into its own method purely for readability.
+     */
+    private static void forceFocusWithSyntheticClick(Window window) {
+        // Some wlroots-based Wayland compositors (e.g. labwc) only hand over keyboard focus
+        // to a window once the pointer actually interacts with it, especially for freshly
+        // mapped, undecorated/always-on-top windows. A synthetic click looks like genuine
+        // user interaction to the compositor and reliably triggers the focus transfer.
+        //
+        // Note: this method is typically invoked from the EDT (e.g. via BaseDialog's
+        // windowLostFocus handling), and Robot's calls below are synchronous native OS
+        // calls. This blocks the EDT for their duration, which can cause brief UI
+        // "mini-freezes" (no repaints/event processing) especially on slower hardware
+        // such as the Raspberry Pi. This has been accepted deliberately for now, since the
+        // blocked duration is very short and only occurs while the focus-forcing feature
+        // is enabled; revisit by moving the Robot sequence to a background thread if it
+        // turns out to be noticeable in practice.
+        //
+        // Since the click lands in the middle of the window, it would otherwise be delivered
+        // to whatever real component happens to sit there (e.g. a button), triggering an
+        // unintended action. To prevent this, a transparent glass pane that swallows mouse
+        // events is installed on the window just for the duration of the click, and removed
+        // again right afterwards (RootPaneContainer is implemented by both JFrame and JDialog,
+        // which covers all current callers of this method).
+        RootPaneContainer rootPaneContainer = (window instanceof RootPaneContainer)
+                ? (RootPaneContainer) window : null;
+        Component previousGlassPane = (rootPaneContainer != null) ? rootPaneContainer.getGlassPane() : null;
+        boolean previousGlassPaneVisible = (previousGlassPane != null) && previousGlassPane.isVisible();
+
+        if (rootPaneContainer != null) {
+            JPanel clickBlocker = new JPanel();
+            clickBlocker.setOpaque(false);
+            clickBlocker.addMouseListener(new MouseAdapter() {
+                // no action needed - just consuming the event by having a listener registered
+                // is enough to stop it from reaching the components underneath
+            });
+            rootPaneContainer.setGlassPane(clickBlocker);
+            clickBlocker.setVisible(true);
+        }
+
+        try {
+            java.awt.Point location = window.getLocationOnScreen();
+            Dimension size = window.getSize();
+            java.awt.Robot robot = new java.awt.Robot();
+            robot.mouseMove(location.x + size.width / 2, location.y + size.height / 2);
+            robot.mousePress(java.awt.event.InputEvent.BUTTON1_DOWN_MASK);
+            robot.mouseRelease(java.awt.event.InputEvent.BUTTON1_DOWN_MASK);
+        } catch (Exception e) {
+            // Robot may be unavailable in headless environments or denied by the OS;
+            // in that case we simply fall back to the plain toFront()/requestFocus() above.
+            Logger.logdebug(e);
+        } finally {
+            if (rootPaneContainer != null) {
+                // Deferred via invokeLater: the synthetic click generates a real, asynchronously
+                // delivered MouseEvent. Restoring the original glass pane immediately (synchronously)
+                // risks removing the blocker before that event has actually been dispatched.
+                SwingUtilities.invokeLater(() -> {
+                    rootPaneContainer.setGlassPane(previousGlassPane != null
+                            ? previousGlassPane : new JPanel());
+                    if (previousGlassPane != null) {
+                        previousGlassPane.setVisible(previousGlassPaneVisible);
+                    }
+                });
             }
         }
     }
