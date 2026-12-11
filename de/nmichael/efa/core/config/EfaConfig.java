@@ -1477,7 +1477,7 @@ public class EfaConfig extends StorageObject implements IItemFactory {
 			myitem.setPadding(0, 0, 20, 10);
 
 			addParameter(efaDirekt_FokusInHauptfensterForcieren = new ItemTypeBoolean("EfaBoathouseForceFocusInMainWindow", 
-					Daten.isEfaLiveActive() && Daten.isWaylandSession() && Daten.efaConfig.getValueEfaDirekt_fensterNichtVerschiebbar(),
+					Daten.isEfaLiveActive() && Daten.isWaylandSession() && this.getValueEfaDirekt_fensterNichtVerschiebbar(),
 					IItemType.TYPE_EXPERT, BaseTabbedDialog.makeCategory(CATEGORY_BOATHOUSE, CATEGORY_BOATHOUSE_GUI),
 					International.getString("efa Hauptfenster-Fokus erzwingen")));
 			
